@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: cron_scheduler
+      POSTGRES_USER: cron_user
+      POSTGRES_PASSWORD: change_me
+    volumes:
+      - cron-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cron_user -d cron_scheduler"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  scheduler:
+    build: .
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+    # Keep exactly one replica of this service.
+    deploy:
+      replicas: 1
+
+volumes:
+  cron-postgres-data:
